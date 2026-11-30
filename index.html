@@ -19,7 +19,7 @@
     }
     header {
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       display: flex;
       justify-content: center;
       margin-bottom: 20px;
@@ -32,7 +32,7 @@
     .card {
       background: #ffffff;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       border-radius: 16px;
       padding: 28px;
       box-shadow: 0 4px 20px rgba(0,0,0,0.08);
@@ -72,9 +72,37 @@
       border-radius: 14px;
       background: #ffffff;
     }
-    #qrcode { display: flex; justify-content: center; margin: 14px 0; }
-    .sticker-title { font-weight: 800; font-size: 16px; letter-spacing: 0.5px; color: #dc2626; }
-    .sticker-id { font-weight: 700; font-size: 14px; color: #374151; margin-top: 6px; }
+    #qrcode { display: flex; justify-content: center; margin: 12px 0 8px; }
+    .mini-qr-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed #d1d5db;
+    }
+    .mini-qr-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4b5563;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+    #qrcodeRegister { display: flex; justify-content: center; }
+    .sticker-title { font-weight: 800; font-size: 17px; letter-spacing: 0.4px; color: #dc2626; }
+    .sticker-id { font-weight: 700; font-size: 14px; color: #111827; margin-top: 6px; }
+    .print-guide {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 13px;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    .print-guide strong { color: #1e40af; }
+    .print-guide ol { margin: 8px 0 0; padding-left: 18px; }
+    .print-guide li { margin-bottom: 5px; }
     .alert-box {
       padding: 18px;
       border-radius: 12px;
@@ -88,41 +116,57 @@
     @media print {
       body * { visibility: hidden; }
       #stickerArea, #stickerArea * { visibility: visible; }
-      #stickerArea { position: fixed; left: 50%; top: 40px; transform: translateX(-50%); width: 320px; }
+      #stickerArea { position: fixed; left: 50%; top: 30px; transform: translateX(-50%); width: 320px; margin-top: 0; }
       .no-print { display: none !important; }
     }
   </style>
 </head>
 <body>
 
-  <header>
+  <header class="no-print">
     <a href="https://coreflab-dev.github.io/coreflowlab/" target="_blank" rel="noopener">
       <img src="https://i.ibb.co/6RKCBX1q/sl.jpg" alt="CoreFlow Lab Logo">
     </a>
   </header>
 
-  <!-- PRIKAZ 1: FORMA ZA REGISTRACIJU KORISNIKA -->
   <div class="card" id="registerView" style="display:none;">
-    <h1>Pametna Auto Naljepnica</h1>
-    <p>Unesite svoju e-mail adresu i odmah preuzmite besplatnu QR naljepnicu za vaše vozilo. Kada neko skenira naljepnicu, automatski dobijate e-mail obavijest.</p>
+    <div class="no-print">
+      <h1>Pametna Auto Naljepnica</h1>
+      <p>Unesite svoju e-mail adresu — odmah dobijate naljepnicu na ekranu i u e-mailu sa uputstvom za printanje.</p>
 
-    <form id="regForm">
-      <input type="email" id="emailInput" placeholder="vas.email@primjer.com" required>
-      <button type="submit" id="submitBtn">Kreiraj moju QR naljepnicu</button>
-    </form>
+      <form id="regForm">
+        <input type="email" id="emailInput" placeholder="vas.email@primjer.com" required>
+        <button type="submit" id="submitBtn">Kreiraj moju QR naljepnicu</button>
+      </form>
 
-    <div id="regStatus" style="margin-top:14px; font-weight:600; font-size:14px;"></div>
+      <div id="regStatus" style="margin-top:14px; font-weight:600; font-size:14px;"></div>
+    </div>
 
     <div class="sticker-box" id="stickerArea">
       <div class="sticker-title">⚠️ PROBLEM S VOZILOM?</div>
-      <div style="font-size:13px; color:#111; margin-top:4px;">Skeniraj QR kod da odmah obavijestiš vlasnika</div>
+      <div style="font-size:13px; color:#374151; margin-top:4px;">Skeniraj glavni QR kod da odmah obavijestiš vlasnika</div>
+
       <div id="qrcode"></div>
       <div class="sticker-id" id="displayId"></div>
+
+      <div class="mini-qr-section">
+        <div class="mini-qr-label">ŽELIŠ SVOJU NALJEPNICU? SKENIRAJ ZA REGISTRACIJU:</div>
+        <div id="qrcodeRegister"></div>
+      </div>
+
       <button type="button" class="btn-print no-print" onclick="window.print()">Isprintaj naljepnicu</button>
+    </div>
+
+    <div class="print-guide no-print" id="printGuide">
+      <strong>🖨️ Uputstvo za printanje i postavljanje:</strong>
+      <ol>
+        <li>U postavkama štampe odaberite <strong>Actual size / 100%</strong> kako oba QR koda ostanu oštra i čitljiva.</li>
+        <li>Naljepnicu možete plastificirati ili prelijepiti prozirnom zaštitnom folijom, pa izrezati po isprekidanoj liniji.</li>
+        <li>Postavite na vidljivo staklo vozila (npr. donji desni ugao) bez prekrivanja ijednog QR koda.</li>
+      </ol>
     </div>
   </div>
 
-  <!-- PRIKAZ 2: AUTOMATSKO SKENIRANJE NA AUTU -->
   <div class="card" id="scanView" style="display:none;">
     <h1>Obavještavanje vlasnika vozila</h1>
     <div id="scanStatus" class="alert-box alert-loading">Šaljem obavijest vlasniku vozila...</div>
@@ -130,17 +174,15 @@
 
   <script>
     // ZAMIJENI OVO SA SVOJIM GOOGLE APPS SCRIPT WEB APP URL-om
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyR25KYlidok6EZ-mvJLB1S5Sbi77JnLuGiClNRb2G4a9Jsnby7qMeaJprwD9tKa3vvNw/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyF3E98pxpyDxr0lNQ1_JJuoFu080vcono-a4W8L9cFYxEle-ORzoJxm2K48jrFEEKQ/exec";
 
     const params = new URLSearchParams(window.location.search);
     const scannedId = params.get("id");
 
     if (scannedId) {
-      // Automatski pokreće slanje obavijesti čim se QR kod skenira
       document.getElementById("scanView").style.display = "block";
       triggerAutoAlert(scannedId);
     } else {
-      // Prikazuje formu za kreiranje naljepnice
       document.getElementById("registerView").style.display = "block";
     }
 
@@ -188,14 +230,25 @@
           statusText.textContent = "✅ " + data.message;
 
           document.getElementById("stickerArea").style.display = "block";
+          document.getElementById("printGuide").style.display = "block";
           document.getElementById("displayId").textContent = "ID NALJEPNICE: " + data.id;
 
-          const qrContainer = document.getElementById("qrcode");
-          qrContainer.innerHTML = "";
-          new QRCode(qrContainer, {
+          const mainQrContainer = document.getElementById("qrcode");
+          mainQrContainer.innerHTML = "";
+          new QRCode(mainQrContainer, {
             text: data.scanUrl,
-            width: 200,
-            height: 200,
+            width: 210,
+            height: 210,
+            correctLevel: QRCode.CorrectLevel.H
+          });
+
+          const registerUrl = data.registerUrl || (window.location.origin + window.location.pathname);
+          const miniQrContainer = document.getElementById("qrcodeRegister");
+          miniQrContainer.innerHTML = "";
+          new QRCode(miniQrContainer, {
+            text: registerUrl,
+            width: 84,
+            height: 84,
             correctLevel: QRCode.CorrectLevel.H
           });
         } else {
