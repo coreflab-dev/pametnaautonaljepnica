@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pametna Auto Naljepnica</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: #f4f6f9;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    header {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    header img {
+      height: 54px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border: 1px solid #e5e7eb;
+      text-align: center;
+    }
+    h1 { font-size: 22px; margin: 0 0 10px; color: #111827; }
+    p { font-size: 15px; color: #4b5563; line-height: 1.5; margin: 0 0 20px; }
+    input[type="email"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      border: 2px solid #d1d5db;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    input[type="email"]:focus { border-color: #2563eb; }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #2563eb;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-print { background: #16a34a; margin-top: 14px; }
+    .sticker-box {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      border: 3px dashed #111827;
+      border-radius: 14px;
+      background: #ffffff;
+    }
+    #qrcode { display: flex; justify-content: center; margin: 14px 0; }
+    .sticker-title { font-weight: 800; font-size: 16px; letter-spacing: 0.5px; color: #dc2626; }
+    .sticker-id { font-weight: 700; font-size: 14px; color: #374151; margin-top: 6px; }
+    .alert-box {
+      padding: 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .alert-loading { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .alert-success { background: #f0fdf4; color: #15803d; border: 2px solid #86efac; }
+    .alert-error { background: #fef2f2; color: #b91c1c; border: 2px solid #fecaca; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #stickerArea, #stickerArea * { visibility: visible; }
+      #stickerArea { position: fixed; left: 50%; top: 40px; transform: translateX(-50%); width: 320px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="https://coreflab-dev.github.io/coreflowlab/" target="_blank" rel="noopener">
+      <img src="https://i.ibb.co/6RKCBX1q/sl.jpg" alt="CoreFlow Lab Logo">
+    </a>
+  </header>
+
+  <!-- PRIKAZ 1: FORMA ZA REGISTRACIJU KORISNIKA -->
+  <div class="card" id="registerView" style="display:none;">
+    <h1>Pametna Auto Naljepnica</h1>
+    <p>Unesite svoju e-mail adresu i odmah preuzmite besplatnu QR naljepnicu za vaše vozilo. Kada neko skenira naljepnicu, automatski dobijate e-mail obavijest.</p>
+
+    <form id="regForm">
+      <input type="email" id="emailInput" placeholder="vas.email@primjer.com" required>
+      <button type="submit" id="submitBtn">Kreiraj moju QR naljepnicu</button>
+    </form>
+
+    <div id="regStatus" style="margin-top:14px; font-weight:600; font-size:14px;"></div>
+
+    <div class="sticker-box" id="stickerArea">
+      <div class="sticker-title">⚠️ PROBLEM S VOZILOM?</div>
+      <div style="font-size:13px; color:#111; margin-top:4px;">Skeniraj QR kod da odmah obavijestiš vlasnika</div>
+      <div id="qrcode"></div>
+      <div class="sticker-id" id="displayId"></div>
+      <button type="button" class="btn-print no-print" onclick="window.print()">Isprintaj naljepnicu</button>
+    </div>
+  </div>
+
+  <!-- PRIKAZ 2: AUTOMATSKO SKENIRANJE NA AUTU -->
+  <div class="card" id="scanView" style="display:none;">
+    <h1>Obavještavanje vlasnika vozila</h1>
+    <div id="scanStatus" class="alert-box alert-loading">Šaljem obavijest vlasniku vozila...</div>
+  </div>
+
+  <script>
+    // ZAMIJENI OVO SA SVOJIM GOOGLE APPS SCRIPT WEB APP URL-om
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyr-D8OvwW_5DqVKD2IdxL0G1TU-0EHYyRvx9DMgscjJvIvbLAs648Q5tEVHcgLj4izfw/exec";
+
+    const params = new URLSearchParams(window.location.search);
+    const scannedId = params.get("id");
+
+    if (scannedId) {
+      // Automatski pokreće slanje obavijesti čim se QR kod skenira
+      document.getElementById("scanView").style.display = "block";
+      triggerAutoAlert(scannedId);
+    } else {
+      // Prikazuje formu za kreiranje naljepnice
+      document.getElementById("registerView").style.display = "block";
+    }
+
+    async function triggerAutoAlert(tagId) {
+      const statusBox = document.getElementById("scanStatus");
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "scan", id: tagId })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          statusBox.className = "alert-box alert-success";
+          statusBox.innerHTML = "✅ OBAVIJEST POSLANA!<br><span style='font-weight:400; font-size:14px;'>Vlasnik vozila je upravo primio hitnu e-mail obavijest o problemu s vozilom. Hvala!</span>";
+        } else {
+          statusBox.className = "alert-box alert-error";
+          statusBox.textContent = "❌ " + (data.message || "Greška pri slanju obavijesti.");
+        }
+      } catch (err) {
+        statusBox.className = "alert-box alert-error";
+        statusBox.textContent = "❌ Greška u komunikaciji sa serverom. Pokušajte ponovo.";
+      }
+    }
+
+    document.getElementById("regForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("emailInput").value.trim();
+      const btn = document.getElementById("submitBtn");
+      const statusText = document.getElementById("regStatus");
+
+      btn.disabled = true;
+      btn.textContent = "Generišem naljepnicu...";
+      statusText.textContent = "";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "register", email: email })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          statusText.style.color = "#15803d";
+          statusText.textContent = "✅ " + data.message;
+
+          document.getElementById("stickerArea").style.display = "block";
+          document.getElementById("displayId").textContent = "ID NALJEPNICE: " + data.id;
+
+          const qrContainer = document.getElementById("qrcode");
+          qrContainer.innerHTML = "";
+          new QRCode(qrContainer, {
+            text: data.scanUrl,
+            width: 200,
+            height: 200,
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        } else {
+          statusText.style.color = "#b91c1c";
+          statusText.textContent = "❌ " + data.message;
+        }
+      } catch (err) {
+        statusText.style.color = "#b91c1c";
+        statusText.textContent = "❌ Greška pri povezivanju sa bazom.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kreiraj moju QR naljepnicu";
+      }
+    });
+  </script>
+</body>
+</html>
