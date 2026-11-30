@@ -63,7 +63,11 @@
       cursor: pointer;
     }
     button:disabled { background: #93c5fd; cursor: not-allowed; }
-    .btn-print { background: #16a34a; margin-top: 14px; }
+    .btn-download {
+      background: #16a34a;
+      margin-top: 14px;
+    }
+    .btn-download:hover { background: #15803d; }
     .sticker-box {
       display: none;
       margin-top: 20px;
@@ -112,35 +116,26 @@
     .alert-loading { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .alert-success { background: #f0fdf4; color: #15803d; border: 2px solid #86efac; }
     .alert-error { background: #fef2f2; color: #b91c1c; border: 2px solid #fecaca; }
-
-    @media print {
-      body * { visibility: hidden; }
-      #stickerArea, #stickerArea * { visibility: visible; }
-      #stickerArea { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); width: 320px; margin-top: 0; }
-      .no-print { display: none !important; }
-    }
   </style>
 </head>
 <body>
 
-  <header class="no-print">
+  <header>
     <a href="https://coreflab-dev.github.io/coreflowlab/" target="_blank" rel="noopener">
       <img src="https://i.ibb.co/6RKCBX1q/sl.jpg" alt="CoreFlow Lab Logo">
     </a>
   </header>
 
   <div class="card" id="registerView" style="display:none;">
-    <div class="no-print">
-      <h1>Pametna Auto Naljepnica</h1>
-      <p>Unesite svoju e-mail adresu — odmah dobijate naljepnicu na ekranu i u e-mailu sa uputstvom za printanje.</p>
+    <h1>Pametna Auto Naljepnica</h1>
+    <p>Unesite svoju e-mail adresu — odmah dobijate obavijest na mail i možete preuzeti sticker kao PNG sliku.</p>
 
-      <form id="regForm">
-        <input type="email" id="emailInput" placeholder="vas.email@primjer.com" required>
-        <button type="submit" id="submitBtn">Kreiraj moju QR naljepnicu</button>
-      </form>
+    <form id="regForm">
+      <input type="email" id="emailInput" placeholder="vas.email@primjer.com" required>
+      <button type="submit" id="submitBtn">Kreiraj moju QR naljepnicu</button>
+    </form>
 
-      <div id="regStatus" style="margin-top:14px; font-weight:600; font-size:14px;"></div>
-    </div>
+    <div id="regStatus" style="margin-top:14px; font-weight:600; font-size:14px;"></div>
 
     <div class="sticker-box" id="stickerArea">
       <div class="sticker-title">⚠️ PROBLEM S VOZILOM?</div>
@@ -153,14 +148,16 @@
         <div class="mini-qr-label">ŽELIŠ SVOJU NALJEPNICU? SKENIRAJ ZA REGISTRACIJU:</div>
         <div id="qrcodeRegister"></div>
       </div>
-
-      <button type="button" class="btn-print no-print" onclick="window.print()">Isprintaj naljepnicu</button>
     </div>
 
-    <div class="print-guide no-print" id="printGuide">
+    <button type="button" class="btn-download" id="downloadPngBtn" style="display:none;" onclick="downloadStickerPng()">
+      ⬇️ Preuzmi sticker (PNG)
+    </button>
+
+    <div class="print-guide" id="printGuide">
       <strong>🖨️ Uputstvo za printanje i postavljanje:</strong>
       <ol>
-        <li>U postavkama štampe odaberite <strong>100% / Stvarna veličina</strong> da oba QR koda ostanu oštra i čitljiva.</li>
+        <li>Preuzeti PNG fajl isprintajte u <strong>100% / Stvarna veličina</strong> da oba QR koda ostanu oštra i čitljiva.</li>
         <li>Po želji plastificirajte ili prelijepite prozirnom zaštitnom folijom i izrežite po isprekidanoj liniji.</li>
         <li>Zalijepite na vidljivo staklo vozila bez prekrivanja ijednog QR koda.</li>
       </ol>
@@ -174,7 +171,9 @@
 
   <script>
     // ZAMIJENI OVO SA SVOJIM GOOGLE APPS SCRIPT WEB APP URL-om
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOawgS4ZEV54iIAXaN21wmIbjzfWmN8Y7jhq20Q4Gw1L4e7Q7dzeN7re7pATCHAnqSNg/exec";
+    const SCRIPT_URL = "OVDJE_ZALIJEPI_APPS_SCRIPT_WEB_APP_URL";
+
+    let currentStickerId = "";
 
     const params = new URLSearchParams(window.location.search);
     const scannedId = params.get("id");
@@ -184,6 +183,108 @@
       triggerAutoAlert(scannedId);
     } else {
       document.getElementById("registerView").style.display = "block";
+    }
+
+    function getQrCanvasOrImg(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return null;
+      const canvas = container.querySelector("canvas");
+      if (canvas) return canvas;
+      const img = container.querySelector("img");
+      return img || null;
+    }
+
+    function downloadStickerPng() {
+      const mainQrEl = getQrCanvasOrImg("qrcode");
+      const miniQrEl = getQrCanvasOrImg("qrcodeRegister");
+      if (!mainQrEl || !miniQrEl) return;
+
+      const scale = 2;
+      const width = 420;
+      const height = 560;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Bijela pozadina naljepnice
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      // Isprekidani okvir naljepnice
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#111827";
+      roundRect(ctx, 14, 14, width - 28, height - 28, 18);
+      ctx.stroke();
+      ctx.restore();
+
+      // Naslov
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠️ PROBLEM S VOZILOM?", width / 2, 58);
+
+      // Podnaslov
+      ctx.fillStyle = "#374151";
+      ctx.font = "500 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillText("Skeniraj glavni QR kod da odmah obavijestiš vlasnika", width / 2, 84);
+
+      // Veliki QR kod
+      const mainSize = 230;
+      const mainX = (width - mainSize) / 2;
+      const mainY = 104;
+      ctx.drawImage(mainQrEl, mainX, mainY, mainSize, mainSize);
+
+      // ID naljepnice
+      ctx.fillStyle = "#111827";
+      ctx.font = "800 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillText("ID NALJEPNICE: " + (currentStickerId || ""), width / 2, mainY + mainSize + 30);
+
+      // Linija razdvajanja
+      const dividerY = mainY + mainSize + 52;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.moveTo(36, dividerY);
+      ctx.lineTo(width - 36, dividerY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tekst iznad manjeg QR koda
+      ctx.fillStyle = "#374151";
+      ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillText("ŽELIŠ SVOJU NALJEPNICU? SKENIRAJ ZA REGISTRACIJU:", width / 2, dividerY + 26);
+
+      // Manji QR kod ispod
+      const miniSize = 100;
+      const miniX = (width - miniSize) / 2;
+      const miniY = dividerY + 38;
+      ctx.drawImage(miniQrEl, miniX, miniY, miniSize, miniSize);
+
+      // Preuzimanje PNG fajla
+      const link = document.createElement("a");
+      const safeId = (currentStickerId || "sticker").replace(/[^a-zA-Z0-9_-]/g, "");
+      link.download = "naljepnica_" + safeId + ".png";
+      link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
     }
 
     async function triggerAutoAlert(tagId) {
@@ -226,10 +327,12 @@
         const data = await res.json();
 
         if (data.status === "success") {
+          currentStickerId = data.id;
           statusText.style.color = "#15803d";
           statusText.textContent = "✅ " + data.message;
 
           document.getElementById("stickerArea").style.display = "block";
+          document.getElementById("downloadPngBtn").style.display = "block";
           document.getElementById("printGuide").style.display = "block";
           document.getElementById("displayId").textContent = "ID NALJEPNICE: " + data.id;
 
